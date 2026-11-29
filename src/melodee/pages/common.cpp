@@ -293,6 +293,14 @@ void describe_card(const Snapshot& s, const Binding& b, ui::KnobCard& c) {
         c.value = (b.value > 0 ? "+" : b.value < 0 ? juce::String::fromUTF8("\xe2\x88\x92") : juce::String()) + juce::String(std::abs(b.value));
         c.unit = "%";
         break;
+    case Kind::MotionTension: case Kind::MotionContinuity: case Kind::MotionBias: { // Motion's spline shape: -1.00..1.00
+        c.label = b.kind == Kind::MotionTension ? "TENSION" : b.kind == Kind::MotionContinuity ? "CONTINUITY" : "BIAS";
+        c.bipolar = true;
+        const int v = std::abs(b.value);
+        c.value = (b.value > 0 ? "+" : b.value < 0 ? juce::String::fromUTF8("\xe2\x88\x92") : juce::String()) + juce::String(v / 100) + "." +
+                  juce::String(v % 100).paddedLeft('0', 2);
+        break;
+    }
     case Kind::EventNudge: // Roll's Shift + K1: early or late of its grid line, in ticks
         c.label = "NUDGE"; c.bipolar = true;
         c.value = (b.value > 0 ? "+" : b.value < 0 ? juce::String::fromUTF8("\xe2\x88\x92") : juce::String()) + juce::String(std::abs(b.value));

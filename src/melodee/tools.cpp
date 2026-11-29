@@ -509,6 +509,26 @@ void pad_motion_kit(Shell& shell, Snapshot& s) {
     point(4, PadParam::Level, 40, 0);
 }
 
+// Motion's draw mode with splines: A09 LEVEL's points set by hand, a line, two splines (the first tense, the second
+// leaning on the rise before it) and one that holds, the cursor on the first spline.
+void motion_splines_kit(Shell& shell, Snapshot& s) {
+    pad_motion_kit(shell, s);
+    s.playing = false; s.ui.recording = false;
+    auto& p = shell.patterns().at[3][0];
+    const unsigned level = motion_pad_param(PadParam::Level);
+    p.clear_lane(level, 8);
+    struct Drawn { unsigned sixteenth; int value; bool spline; int tension, bias; };
+    for (const auto& d : {Drawn {1, 20, false, 0, 0}, Drawn {5, 110, true, -40, 0}, Drawn {9, 40, true, 0, 60}, Drawn {13, 90, false, 0, 0}}) {
+        MotionPoint m;
+        m.tick = d.sixteenth * sixteenth_ticks; m.param = uint8_t(level); m.pad = 8;
+        m.value = int16_t(d.value); m.ramp = d.sixteenth != 13;
+        if (d.spline) { m.spline = true; m.tension = int8_t(d.tension); m.bias = int8_t(d.bias); m.low = 0; m.high = 127; }
+        p.write_motion(m);
+    }
+    s.ui.motion_hand = motion_lane(level, 8);
+    s.ui.motion_tick = int32_t(5 * sixteenth_ticks); s.ui.motion_draw = true;
+}
+
 // Knob FX with list entry `entry` loaded, at its initial values (as Context::knob_fx_load does).
 void load_knob(KnobFx& k, unsigned entry) {
     const auto& e = knob_fx_entry(entry);
@@ -3167,6 +3187,11 @@ const Preview previews[] {
          }
          s.ui.motion_hand = motion_lane(level, 8);
          s.ui.motion_tick = int32_t(8 * sixteenth_ticks); s.ui.motion_draw = true;
+     }},
+    {"motionsplines", [](Shell& shell, Snapshot& s) { motion_splines_kit(shell, s); }}, // lines, splines and a hold
+    {"motiontcb", [](Shell& shell, Snapshot& s) { // Shift held on a spline point: K1-K3 its tension, continuity and bias
+         motion_splines_kit(shell, s);
+         s.ui.shift = true;
      }},
     {"stepseuclid", [](Shell& shell, Snapshot& s) { // STEPS a third time on the kit: the hat's lane as E(5,8), K1 turning its hits
          step_edit_kit(shell, s);

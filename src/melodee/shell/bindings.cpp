@@ -1084,6 +1084,11 @@ std::array<Binding, 3> shift_bindings(const Project& project, const UiState& ui,
     }
     case PageId::Keys: // Shift + K3: the pads by semitones
         return {Binding {}, Binding {}, Binding {Kind::Transpose, 0, -12, 12, track.transpose}};
+    case PageId::Motion: // drawing, on a line or spline point: its spline's shape (none on a point that holds, or no point)
+        if (const auto* m = motion_shape_point(project, ui, pattern))
+            return {Binding {Kind::MotionTension, 0, -100, 100, m->tension}, Binding {Kind::MotionContinuity, 0, -100, 100, m->continuity},
+                    Binding {Kind::MotionBias, 0, -100, 100, m->bias}};
+        return {};
     default: return {};
     }
 }

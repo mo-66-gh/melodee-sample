@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Kerem Kilic (Ellic Studio)
 #pragma once
+#include "melodee/model/pad_params.h"
 #include "melodee/model/pattern.h"
 #include "melodee/shell/bindings.h"
 #include "melodee/shell/ui_state.h"
@@ -49,13 +50,34 @@ inline const MotionPoint* motion_point_on(const UiState& ui, const Pattern& patt
 // motion_point_take() sets it and is true then, as one undo per control's turns.
 const MotionPoint* motion_point_for(Context& c, const Binding& b);
 bool motion_point_take(Context& c, const Binding& b, int value);
+// Drawing with Seq Record off, the point under the cursor on the lane in hand that goes on to the next (a line or a
+// spline: model/pattern.h MotionPoint::ramp), not one that holds, nor a MUTE lane's: the one whose spline shape Shift
+// + K1-K3 show and set. The one rule for its cards (bindings.cpp shift_bindings) and for what they turn.
+inline const MotionPoint* motion_shape_point(const Project& project, const UiState& ui, const Pattern& pattern) {
+    if (ui.page != PageId::Motion) return nullptr;
+    const int lane = motion_hand_lane(project, ui, pattern);
+    if (lane < 0 || lane_param(lane) == motion_pad_mute) return nullptr;
+    const auto* m = motion_point_on(ui, pattern, lane);
+    return m && m->ramp ? m : nullptr;
+}
+// Motion's shape cards (Binding::Kind::MotionTension, MotionContinuity, MotionBias).
+inline bool motion_shape_card(Binding::Kind kind) {
+    return kind == Binding::Kind::MotionTension || kind == Binding::Kind::MotionContinuity || kind == Binding::Kind::MotionBias;
+}
+// Point `m` on `lane` of `track` a spline (kept to the lane's range as its card has it), or a line or a point that
+// holds (no shape: model/pattern.h MotionPoint).
+void motion_make_spline(MotionPoint& m, const Track& track, int lane, const Project& project);
+void motion_unshape(MotionPoint& m);
+// Shift + K1-K3 on a line or spline point (Context::apply): its tension, continuity or bias; a line becomes a spline.
+void motion_point_shape(Context& c, Binding::Kind which, int value);
 // More lanes in a line at once than a track plays (model/limits.h motion_ramps_at_once): says so, true.
 bool motion_too_many_ramps(Context& c, const Pattern& p);
 // The wheel on Motion, drawing: the cursor a step of Q at a time.
 void motion_cursor_wheel(Context& c, int delta);
 // Shift + wheel on Motion, drawing: the point under the cursor moved a step of Q at a time; false when there is none.
 bool motion_point_move(Context& c, int delta);
-// Push on Motion, drawing.
+// Push on Motion, drawing: a new point (a line), or the point under the cursor from a line to a spline, from a
+// spline to holding, from holding to a line (a MUTE lane's hold; on the pattern's end a line or a spline).
 void motion_point_push(Context& c);
 // Shift + B3 on Motion: draw mode on or off.
 void motion_draw_toggle(Context& c);

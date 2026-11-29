@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Kerem Kilic (Ellic Studio)
 #include "melodee/shell/motion_points.h"
+#include "melodee/engine/engine_info.h"
 #include "melodee/model/limits.h"
 #include "melodee/shell/context.h"
 #include "melodee/shell/mod_jobs.h"
@@ -126,20 +127,25 @@ void motion_point_push(Context& c) {
     if (!lane_editable(c, lane)) return;
     unsigned lp = lane_param(lane), lk = lane_pad(lane) % sampler_pads;
     uint32_t at = motion_cursor(c.ui, c.pattern());
-    if (const auto* here = motion_point_here(c)) { // Push on a point: a line to the next, or hold
-        bool ramp = !here->ramp && lp != motion_pad_mute;
-        if (ramp == here->ramp) { c.notice("MUTE points hold"); return; }
-        if (!ramp && here->tick >= c.pattern().length) { c.notice("The end's point is a line"); return; } // held there, it would hide
+    if (const auto* here = motion_point_here(c)) { // Push on a point: line -> spline -> hold -> line
+        if (lp == motion_pad_mute && !here->ramp) { c.notice("MUTE points hold"); return; }
+        enum Kind { Hold, Line, Spline };
+        const Kind now = !here->ramp ? Hold : here->curved() ? Spline : Line;
+        const bool end = here->tick >= c.pattern().length; // held there, it would hide: a line or a spline only
+        Kind next = lp == motion_pad_mute ? Hold : now == Line ? Spline : now == Spline ? (end ? Line : Hold) : Line; // a file's MUTE line holds
+        static const char* const undo[] {"Motion point: hold", "Motion point: line", "Motion point: spline"};
+        static const char* const said[] {"Point holds", "Line to the next point", "Spline to the next point"};
         bool kept = false;
-        c.edit_pattern(c.ui.track, c.track().pattern, ramp ? "Motion point: line" : "Motion point: hold", [&] {
+        c.edit_pattern(c.ui.track, c.track().pattern, undo[next], [&] {
             MotionPoint was = *here, m = was;
-            m.ramp = ramp;
+            if (next == Spline) motion_make_spline(m, c.track(), lane, c.project);
+            else { motion_unshape(m); m.ramp = next == Line; }
             if (!c.pattern().write_motion(m)) return;
             if (motion_too_many_ramps(c, c.pattern())) { c.pattern().write_motion(was); return; }
             kept = true;
             c.sync_pattern(c.ui.track, c.track().pattern);
         });
-        if (kept) c.notice(ramp ? "Line to the next point" : "Point holds");
+        if (kept) c.notice(said[next]);
         return;
     }
     if (c.pattern().lock_at(at, lp, lk)) { c.notice("A lock is here"); return; } // a lock stays a lock (a new point would replace it)
@@ -161,6 +167,34 @@ void motion_point_push(Context& c) {
     c.ui.motion_lane = lane;
     release_pots(c.ui); // the cards show the new point's value now, the lane's there: picked up afresh, no jump
     c.notice("Point added: " + lane_name(c.track(), lane, &c.project));
+}
+
+void motion_make_spline(MotionPoint& m, const Track& track, int lane, const Project& project) {
+    m.ramp = m.spline = true;
+    const auto card = motion_param(track, lane, &project); // the setting it moves: the curve never past its ends
+    if (card.info && card.info->min < card.info->max) { m.low = card.info->min; m.high = card.info->max; }
+    else m.low = m.high = 0;
+}
+
+void motion_unshape(MotionPoint& m) {
+    m.spline = false;
+    m.tension = m.continuity = m.bias = 0;
+    m.low = m.high = 0;
+}
+
+void motion_point_shape(Context& c, Binding::Kind which, int value) {
+    const auto* here = motion_shape_point(c.project, c.ui, c.pattern());
+    if (!here) return; // gone meanwhile
+    const int lane = motion_hand_lane(c.project, c.ui, c.pattern());
+    if (!lane_editable(c, lane)) return;
+    MotionPoint was = *here, m = was;
+    motion_make_spline(m, c.track(), lane, c.project); // a line shaped is a spline
+    const auto v = int8_t(std::clamp(value, -100, 100));
+    if (which == Binding::Kind::MotionTension) m.tension = v;
+    else if (which == Binding::Kind::MotionContinuity) m.continuity = v;
+    else m.bias = v;
+    if (m == was || !c.pattern().write_motion(m)) return; // one undo per card's turns: Context::apply's gesture
+    c.sync_motion(c.ui.track, c.track().pattern);
 }
 
 const MotionPoint* motion_point_for(Context& c, const Binding& b) {

@@ -970,8 +970,22 @@ hold to steer, Shift + Seq to zoom in**.
   ramp, `MotionPoint::ramp`; the engine moves the lane a little each tick,
   locks aside; the last point holds to the end, and a lane whose first
   point is one holds its value from the pattern's start; a pad's MUTE
-  lane holds). Push on a point makes it go in a line or hold (recorded
-  points hold); on a lock's tick it leaves the lock. Erase tapped takes the
+  lane holds). Push on a point steps it line, spline, hold, line (recorded
+  points hold; a MUTE lane's hold; a point on the end a line or a spline);
+  on a lock's tick it leaves the lock. A spline (`MotionPoint::spline`,
+  core model/motion_spline.h) goes to the next point along a
+  Kochanek-Bartels curve: its tangents come from the lane's points around
+  it (the one before when it goes on to this one, the one after the next
+  when that goes on) and each end's tension, continuity and bias. Shift +
+  K1-K3 on a line or spline point (`motion_shape_point()`, Seq Record off)
+  are TENSION, CONTINUITY and BIAS, -1.00..1.00 (-100..100), a line turned
+  becoming a spline, one undo per card's turns; Erase + Shift + a knob sets
+  that one to 0. A curve may go past its points' values, never past the
+  range of the setting it moves: the point keeps that range (`low`,
+  `high`, from the card as the shell finds it when it makes it a spline, as
+  a modulator's target keeps its own), and the curve is held inside it on
+  the screen, in `lane_value()` and in the engine alike. Files keep splines
+  in MOTB, after MOTL (older builds play them as lines). Erase tapped takes the
   point under the cursor out, as with draw mode off, the cursor staying
   where it is. Shift + wheel moves it a step of Q (past the lane's other
   points), and with Seq Record off a K card on its lane shows and sets the
@@ -979,9 +993,10 @@ hold to steer, Shift + Seq to zoom in**.
   fader driving that card. Up to 64 lanes of a pattern go in a line at once
   (`motion_ramps_at_once`); an edit past that is taken back ("Too many
   lines at once"). The ramps are planned off the audio thread
-  (`played_pattern()`, `RampPlan`). Each edit is one undo. The lane in
-  hand's points are drawn as dots, filled for a line, ringed for a hold;
-  the line between ramp points is drawn straight. Draw mode off, the
+  (`played_pattern()`, `RampPlan`, a spline's tangents among them). Each
+  edit is one undo. The lane in hand's points are drawn as dots, filled
+  for a line, ringed for a hold, a diamond for a spline; the line between
+  ramp points is drawn straight, or along the spline. Draw mode off, the
   cursor goes back to walking the points, from the point it was on.
 - **MOD: modulators and macros** (roadmap P4): MOTION again on Motion
   (lit) opens MOD. B1 MOD: eight modulators, each an LFO (Sine, Tri, Saw,

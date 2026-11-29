@@ -12,9 +12,10 @@
 // once (one undo). Erase held while playing: the lane in hand's points go as the playhead passes, drawn as a red band.
 // Motion is the pattern's own (roadmap P1), at tick resolution; a lock (a pot turned with a step held on Step Edit
 // or a note on Roll) is a short raised bar at its value for as long as it holds. Shift + B3 turns draw mode on or off
-// (shell/motion_points.h): points set by hand on the lane in hand, joined by straight lines. The encoder moves a
-// cursor a step of Q, Push adds a point there (Push on a point: line or hold), Erase takes it out, Shift + encoder
-// moves it, its knob or the fader sets its value (Seq Record off).
+// (shell/motion_points.h): points set by hand on the lane in hand, joined by straight lines or splines. The encoder
+// moves a cursor a step of Q, Push adds a point there (Push on a point: line, spline, hold), Erase takes it out, Shift
+// + encoder moves it, its knob or the fader sets its value (Seq Record off), Shift + K1-K3 a line or spline point's
+// tension, continuity and bias. A line's point is a dot, a spline's a diamond, one that holds a ring.
 #include "melodee/model/limits.h"
 #include "melodee/model/pad_params.h"
 #include "melodee/pages/common.h"
@@ -110,26 +111,38 @@ void draw(Paint& p, const Snapshot& s) {
             p.fill(x_of(b * beat) - 0.5f, y, b * beat % bar ? 1.0f : 1.5f, rh, colour::bg.withAlpha(b * beat % bar ? 0.5f : 1.0f));
 
         // The line: the track's own value until the first point (that point's, when it was set by hand), then each
-        // point holds, or goes in a straight line to the next (a ramp), the last to the end (a lane whose parameter is
-        // gone from its first point on); locks drawn apart, over the line.
+        // point holds, or goes to the next in a straight line or along its spline (a ramp), the last to the end (a
+        // lane whose parameter is gone from its first point on); locks drawn apart, over the line.
         auto own = motion_param(track, lane, &s.project);
         const auto& pi = own.info ? *own.info : raw_lane;
         const float pad_y = in_hand ? 4 : 2.5f;
         auto y_of = [&](int v) { return y + rh - pad_y - gauge_of(pi, v) * (rh - 2 * pad_y); };
         const unsigned lp = lane_param(lane), lk = lane_pad(lane) % sampler_pads;
         juce::Path line;
-        bool started = own.info != nullptr, ramping = false; // ramping: the point before goes in a line to this one
+        bool started = own.info != nullptr, ramping = false; // ramping: the point before goes on to this one
         int value = s.pattern.lane_value(0, lp, lk, own.value), value_now = s.pattern.lane_value(play_at, lp, lk, own.value);
         unsigned points = 0;
+        size_t before = motion.size(); // the lane's point before this one
         if (started) line.startNewSubPath(x0, y_of(value));
         for (size_t n = 0; n < motion.size(); ++n) {
             const auto& m = motion[n];
             if (!m.on(lp, lk) || m.lock() || !m.within(length)) continue;
             float ex = x_of(m.tick);
             if (!started) { line.startNewSubPath(ex, y_of(m.value)); started = true; }
-            else { if (!ramping) line.lineTo(ex, y_of(value)); line.lineTo(ex, y_of(m.value)); }
+            else if (ramping && motion[before].curved()) { // along the spline, a couple of pixels at a time
+                const auto& a = motion[before];
+                const auto seg = s.pattern.planned_spline_seg(before, n);
+                const float sx = x_of(a.tick);
+                const unsigned steps = std::clamp(unsigned((ex - sx) / 2), 1u, 256u);
+                for (unsigned k = 1; k < steps; ++k) {
+                    uint32_t t = a.tick + uint32_t(uint64_t(m.tick - a.tick) * k / steps);
+                    line.lineTo(x_of(t), y_of(spline_value(seg, a.tick, a.value, m.tick, m.value, t)));
+                }
+                line.lineTo(ex, y_of(m.value));
+            } else { if (!ramping) line.lineTo(ex, y_of(value)); line.lineTo(ex, y_of(m.value)); }
             value = m.value;
             ramping = ends[n] < motion.size();
+            before = n;
             ++points;
         }
         if (started) line.lineTo(x0 + w, y_of(value));
@@ -155,6 +168,13 @@ void draw(Paint& p, const Snapshot& s) {
                 for (const auto& m : motion) {
                     if (!m.on(lp, lk) || m.lock() || !m.within(length) || (!m.ramp && points > 64)) continue;
                     float px = x_of(m.tick), py = y_of(m.value);
+                    if (m.curved()) { // a spline's: a diamond
+                        juce::Path d;
+                        d.addQuadrilateral(px, py - 4.5f, px + 4.5f, py, px, py + 4.5f, px - 4.5f, py);
+                        p.g.setColour(shade);
+                        p.g.fillPath(d);
+                        continue;
+                    }
                     p.circle(px, py, 3.5f, m.ramp ? shade : colour::bg);
                     if (!m.ramp) p.ring(px - 3.5f, py - 3.5f, 7, 7, shade, 3.5f, 1.5f);
                 }

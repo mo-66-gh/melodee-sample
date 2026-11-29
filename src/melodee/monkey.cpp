@@ -385,7 +385,42 @@ unsigned motion_script() {
         tap(B::WheelPush); // at the cursor, before `end`: a 65th line
         expect(p.motion == motion, "Push past the limit on lines at once is taken back");
     }
-    { // a point on the pattern's end is a line: Push on it does not make it hold (held there, it would hide)
+    { // splines: Push on a line makes it a spline, again it holds, again a line; Shift + K1-K3 shape a line or a
+      // spline point (a line shaped is a spline), one undo per card's turns, and never a point that holds
+        auto& p = c.pattern();
+        p.motion.clear();
+        control(SurfaceControl::K1, 0, 0); // K1's lane drawn
+        control(SurfaceControl::Wheel, 0, -100);
+        control(SurfaceControl::Wheel, 0, 4);
+        tap(B::WheelPush);
+        control(SurfaceControl::Wheel, 0, 4);
+        tap(B::WheelPush);
+        control(SurfaceControl::Wheel, 0, -4);
+        expect(cursor() == 4 * q && point(4 * q) && point(8 * q), "two lines drawn, the cursor back on the first");
+        const auto* card = motion_param(track, lane, &c.project).info;
+        tap(B::WheelPush);
+        expect(point(4 * q) && point(4 * q)->curved() && card && point(4 * q)->low == card->min && point(4 * q)->high == card->max,
+               "Push on a line makes it a spline, kept to its setting's range");
+        tap(B::WheelPush);
+        expect(point(4 * q) && !point(4 * q)->ramp && !point(4 * q)->spline, "Push on a spline makes it hold");
+        expect(!shift_bindings(c.project, ui, c.pattern())[0].bound(), "a point that holds has no shape cards");
+        tap(B::WheelPush);
+        expect(point(4 * q) && point(4 * q)->ramp && !point(4 * q)->curved(), "Push on a point that holds makes it a line");
+        auto cards = shift_bindings(c.project, ui, c.pattern());
+        expect(cards[0].kind == Binding::Kind::MotionTension && cards[1].kind == Binding::Kind::MotionContinuity &&
+                   cards[2].kind == Binding::Kind::MotionBias && cards[0].value == 0,
+               "Shift + K1-K3 on a line point: its tension, continuity and bias");
+        c.close_gesture();
+        with_shift([&] { control(SurfaceControl::K2, 20, 0); control(SurfaceControl::K2, 10, 0); });
+        expect(point(4 * q) && point(4 * q)->curved() && point(4 * q)->continuity < 0 && point(4 * q)->tension == 0,
+               "Shift + K2 on a line sets its continuity and makes it a spline");
+        expect(shift_bindings(c.project, ui, c.pattern())[1].value == point(4 * q)->continuity, "the card shows what it set");
+        c.undo();
+        expect(point(4 * q) && point(4 * q)->ramp && !point(4 * q)->curved() && point(4 * q)->continuity == 0,
+               "one undo takes the turns and the spline back: a line again");
+        p.motion.clear();
+    }
+    { // a point on the pattern's end goes on: Push on it makes it a spline or a line, never hold (held there, it would hide)
         auto& p = c.pattern();
         p.motion.clear();
         control(SurfaceControl::K1, 0, 0); // K1's lane drawn
@@ -394,7 +429,10 @@ unsigned motion_script() {
         tap(B::WheelPush);
         tap(B::WheelPush);
         const auto* at_end = point(p.length);
-        expect(at_end && at_end->ramp && at_end->within(p.length), "the end's point stays a line");
+        expect(at_end && at_end->curved() && at_end->within(p.length), "Push on the end's line makes it a spline");
+        tap(B::WheelPush);
+        at_end = point(p.length);
+        expect(at_end && at_end->ramp && !at_end->curved() && at_end->within(p.length), "the end's spline goes back to a line");
         p.motion.clear();
     }
     with_shift([&] { tap(B::TopRight); });

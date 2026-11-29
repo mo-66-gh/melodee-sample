@@ -90,6 +90,7 @@ UndoScope binding_scope(const Project& project, const UiState& ui, const Binding
     case Kind::LaneLength: case Kind::FeelStrength: case Kind::FeelSwing: case Kind::FeelHumanize: case Kind::FeelVelocity:
     case Kind::GrooveFrom: case Kind::GrooveAmount: case Kind::EuclidHits: case Kind::EuclidSteps: case Kind::EuclidRotate: case Kind::EventNudge: case Kind::MarksRamp:
     case Kind::MarksVelocity:
+    case Kind::MotionTension: case Kind::MotionContinuity: case Kind::MotionBias: // Motion's spline shape, of the pattern's point
     case Kind::FollowAction: case Kind::FollowOther: case Kind::FollowAfter: case Kind::FollowChance: // roadmap P5: a pattern's follow action
     case Kind::PatternProgram: // a MIDI track's pattern's own program
     case Kind::StockLength: case Kind::StockBars: case Kind::RtSwing: // the stock app's sequence length and RT Swing

@@ -497,8 +497,8 @@ Motion as **A05 MUTE**; turn its knob to mute or unmute the pad there.
 
 ![Motion](../images/screens/motion.png)
 
-You can also draw Motion by hand, as points joined by straight lines,
-without **SEQ RECORD**. Hold **SHIFT** and press **B3** (**DRAW**) to turn
+You can also draw Motion by hand, as points joined by straight lines or
+curves, without **SEQ RECORD**. Hold **SHIFT** and press **B3** (**DRAW**) to turn
 draw mode on or off. While it is on, the header shows **DRAW** and where
 the cursor is.
 
@@ -512,15 +512,33 @@ first favourite.
 |---|---|
 | Encoder | Moves the cursor one step of Q at a time. It stops on each point of the lane on the way, and goes as far as the end of the pattern: a point there is the value the lane reaches as the pattern comes round. |
 | **PUSH** | Adds a point at the cursor, at the value the lane has there. The lane goes in a straight line from it to the next point. Before the first point the lane holds the first point's value, after the last point the last one's. |
-| **PUSH** on a point | Switches it between a line to the next point and a step that holds (recorded points hold). Points on a **MUTE** lane always hold. |
+| **PUSH** on a point | Steps it from a line to a spline (a curve to the next point), from a spline to a step that holds, and from a hold back to a line. Recorded points hold. Points on a **MUTE** lane always hold, and a point on the end of the pattern is a line or a spline. |
 | **K1**–**K3** | With **SEQ RECORD** off: sets the value of the point under the cursor. The card shows the point's value. The fader does the same when it follows that knob. |
+| **SHIFT** + **K1**–**K3** | On a line or spline point: **TENSION**, **CONTINUITY** and **BIAS** of its curve, from −1.00 to +1.00. Turning one on a line makes it a spline. **ERASE** + **SHIFT** + a knob sets that one back to 0.00. |
 | **SHIFT** + encoder | Moves the point under the cursor along the pattern. |
 | **ERASE** | Erases the point under the cursor. |
 
-Filled dots are points with a line, ringed dots points that hold. Each edit
-is one undo step.
+Filled dots are points with a line, diamonds points with a spline, ringed
+dots points that hold. Each edit is one undo step, and so are all the turns
+of one shape knob.
 
 ![Motion points](../images/screens/motionpoints.png)
+
+A spline is a Kochanek-Bartels curve: it runs smoothly through the points
+around it. With all three at 0.00 it is a plain smooth curve.
+
+- **TENSION** above 0 pulls the curve tight, so it eases in and out of its
+  points, and at +1.00 it rests flat on them. Below 0 it swings wider.
+- **CONTINUITY** below 0 gives the point a corner, and at −1.00 the curve is
+  a straight line again. Above 0 the curve bulges out on both sides.
+- **BIAS** above 0 carries the slope that leads into the point on past it,
+  so the curve overshoots. Below 0 it turns early toward where the curve
+  goes next.
+
+A curve can swing past the values of its points, but never past the lowest
+or highest value of the setting it moves.
+
+![Motion splines](../images/screens/motionsplines.png)
 
 **B3** has three pages: **MOTION**, **MOD** and **MACRO**. Press **B3** again
 to step through them. The dots under the key show which one is open. **B1**

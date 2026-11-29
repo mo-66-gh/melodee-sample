@@ -146,6 +146,9 @@ struct Binding {
         // (lane_binding(); a kit pad's lane selects that pad first); a lane with no card of its own (an emptied effect
         // slot, a CC) 0..127, turning nothing.
         MotionLane,
+        // Motion's draw mode, Shift + K1-K3 on a line or spline point (shell/motion_points.h motion_shape_point): its
+        // spline's tension, continuity and bias, -100..100 shown as -1.00..1.00; a line turned is a spline.
+        MotionTension, MotionContinuity, MotionBias,
         NamePlace, // the Name sheet saving a project under stock_projects, K3: where it goes, 0 Internal, 1 the card (External)
         // Sample mode under app_profile stock_steps: a value of the last pad at the stock app's step (id a StockValue,
         // core model/sampler.h), its Fine Tune in tens of cents (-9..9), the kit's volume in hundredths (Track::kit_step).

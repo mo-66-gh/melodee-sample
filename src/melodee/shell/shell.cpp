@@ -7,6 +7,7 @@
 #include "melodee/crash_log.h"
 #include "melodee/shell/erase_copy.h"
 #include "melodee/shell/motion_cursor.h"
+#include "melodee/shell/motion_points.h"
 #include "melodee/shell/key_pick.h"
 #include "melodee/shell/p4_status.h"
 #include "melodee/plugin/plugin_rack.h"
@@ -690,6 +691,11 @@ void Shell::pot(unsigned n, int position, bool syncing) {
         release(pot);
         return;
     }
+    if (ui_.erase && motion_shape_card(b.kind)) { // Erase + Shift + pot on Motion: that part of the spline's shape back to 0
+        context_.apply(b, 0);
+        release(pot);
+        return;
+    }
     if (ui_.erase && ui_.page == PageId::Motion) { // Erase + pot on Motion: that card's lane gone at once, one undo (no question)
         const auto bit = uint8_t(1u << n);
         if (ui_.erase_cleared & bit) return; // the rest of the turn: the lane moving up into its place stays
@@ -702,7 +708,7 @@ void Shell::pot(unsigned n, int position, bool syncing) {
         pot.engaged = false; pot.bound = 0;
         return;
     }
-    if (ui_.page == PageId::Motion) motion_knob_take(*project_, ui_, context_.pattern(), n); // the card turned: its lane in hand
+    if (ui_.page == PageId::Motion && !motion_shape_card(b.kind)) motion_knob_take(*project_, ui_, context_.pattern(), n); // the card turned: its lane in hand (a shape card: the point's)
     if (ui_.erase && b.kind == Binding::Kind::Lock) { // Erase + pot on a lock card: that lane's lock out, the notes kept
         const auto bit = uint8_t(1u << n);
         if (context_.clear_lock(b, !(ui_.erase_cleared & bit))) ui_.erase_cleared |= bit; // the rest of the turn: quiet

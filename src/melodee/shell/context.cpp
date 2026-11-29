@@ -1218,6 +1218,7 @@ void Context::apply(const Binding& b, int value) {
     case Kind::MarksVelocity: // Roll's K2, marked notes: their velocities moved together
         if (ui.page == PageId::Roll && roll_selected(ui, t.pattern) && roll_marks_velocity(pattern(), ui, value)) sync_pattern(ui.track, t.pattern);
         break;
+    case Kind::MotionTension: case Kind::MotionContinuity: case Kind::MotionBias: motion_point_shape(*this, b.kind, value); break; // Motion's Shift + K1-K3, drawing
     case Kind::MarksRamp: roll_marks_ramp(*this, value); break;                              // Roll's Shift + K2, marked notes                             // Roll's Shift + K1
     case Kind::EuclidHits: case Kind::EuclidSteps: case Kind::EuclidRotate: set_euclid(b.kind, value); break;
     case Kind::TrackSpeed: set_speed(unsigned(b.id), value); break;

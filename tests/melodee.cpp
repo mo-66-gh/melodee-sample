@@ -10415,6 +10415,32 @@ void pattern_motion() {
             later.motion[later.motion_lower(24)].ramp = false;
             CHECK(later.lane_value(10, Cc1, 0, 7) == 7);
         }
+        { // Shift + K1-K3, drawing: a line or spline point's tension, continuity and bias (motion_shape_point); none on a
+          // point that holds, with no point under the cursor, with Seq Record on, with draw mode off or on another page
+            UiState sh = mui; sh.motion_tick = 0;
+            auto cards = shift_bindings(*project, sh, p);
+            CHECK(cards[0].kind == Binding::Kind::MotionTension && cards[1].kind == Binding::Kind::MotionContinuity && cards[2].kind == Binding::Kind::MotionBias);
+            CHECK(cards[0].min == -100 && cards[0].max == 100 && cards[0].value == 0 && motion_shape_card(cards[2].kind));
+            Pattern shaped = p;
+            auto* m = shaped.point_at(0, Cc1, 0);
+            m->spline = true; m->tension = 50; m->continuity = -25; m->bias = 100; m->low = 0; m->high = 127;
+            cards = shift_bindings(*project, sh, shaped);
+            CHECK(cards[0].value == 50 && cards[1].value == -25 && cards[2].value == 100);
+            sh.shift = true; // the Shift row on K1-K3
+            CHECK(page_bindings(*project, sh, shaped)[0].kind == Binding::Kind::MotionTension);
+            sh.shift = false;
+            sh.motion_tick = int32_t(96 * q96); CHECK(!shift_bindings(*project, sh, p)[0].bound()); // it holds
+            sh.motion_tick = 20; CHECK(!shift_bindings(*project, sh, p)[0].bound()); // no point
+            sh.motion_tick = 0; sh.recording = true; CHECK(!shift_bindings(*project, sh, p)[0].bound());
+            sh.recording = false; sh.motion_draw = false; CHECK(!shift_bindings(*project, sh, p)[0].bound());
+            sh.motion_draw = true; sh.page = PageId::Roll; CHECK(shift_bindings(*project, sh, p)[0].kind != Binding::Kind::MotionTension);
+            sh.page = PageId::Motion;
+            Pattern muted; // a MUTE lane only holds: no shape
+            MotionPoint mute; mute.param = uint8_t(motion_pad_mute); mute.value = 1; mute.ramp = true;
+            CHECK(muted.write_motion(mute));
+            UiState on_mute = sh; on_mute.motion_hand = motion_lane(motion_pad_mute, 0);
+            CHECK(!motion_shape_point(*project, on_mute, muted));
+        }
         mui.motion_tick = 20; CHECK(page_bindings(*project, mui, p)[0].value == 7); // no point there: the track's own
         mui.motion_tick = 0; mui.recording = true; CHECK(page_bindings(*project, mui, p)[0].value == 7); // recording: the track's
         auto owned = std::make_unique<EngineHost>(); // on the heap: this function holds several
