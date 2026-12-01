@@ -514,7 +514,7 @@ first favourite.
 | **PUSH** | Adds a point at the cursor, at the value the lane has there. The lane goes in a straight line from it to the next point. Before the first point the lane holds the first point's value, after the last point the last one's. |
 | **PUSH** on a point | Steps it from a line to a spline (a curve to the next point), from a spline to a step that holds, and from a hold back to a line. Recorded points hold. Points on a **MUTE** lane always hold, and a point on the end of the pattern is a line or a spline. |
 | **K1**–**K3** | With **SEQ RECORD** off: sets the value of the point under the cursor. The card shows the point's value. The fader does the same when it follows that knob. |
-| **SHIFT** + **K1**–**K3** | On a line or spline point: **TENSION**, **CONTINUITY** and **BIAS** of its curve, from −1.00 to +1.00. Turning one on a line makes it a spline. **ERASE** + **SHIFT** + a knob sets that one back to 0.00. |
+| **SHIFT** + **K1**–**K3** | On a line or spline point: **TENSION**, **CONTINUITY** and **BIAS** of its curve, from −1.00 to +1.00. Turning one on a line makes it a spline. |
 | **SHIFT** + encoder | Moves the point under the cursor along the pattern. |
 | **ERASE** | Erases the point under the cursor. |
 

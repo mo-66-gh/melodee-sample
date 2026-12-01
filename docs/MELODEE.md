@@ -979,12 +979,15 @@ hold to steer, Shift + Seq to zoom in**.
   when that goes on) and each end's tension, continuity and bias. Shift +
   K1-K3 on a line or spline point (`motion_shape_point()`, Seq Record off)
   are TENSION, CONTINUITY and BIAS, -1.00..1.00 (-100..100), a line turned
-  becoming a spline, one undo per card's turns; Erase + Shift + a knob sets
-  that one to 0. A curve may go past its points' values, never past the
-  range of the setting it moves: the point keeps that range (`low`,
-  `high`, from the card as the shell finds it when it makes it a spline, as
-  a modulator's target keeps its own), and the curve is held inside it on
-  the screen, in `lane_value()` and in the engine alike. Files keep splines
+  becoming a spline, one undo per card's turns. A curve may go past its points'
+  values, never past the range of the setting it moves: the point keeps
+  that range (`low`, `high`, from the card as the shell finds it when it
+  makes it a spline, 0..127 for a lane with no card, as a modulator's
+  target keeps its own), always taking in the segment's own two points (a
+  range kept from another setting never pulls the curve off them), and the
+  curve is held inside it on the screen, in `lane_value()` and in the engine
+  alike. Only a spline keeps a shape: a line or a hold written has none
+  (`MotionPoint::unshape()`). Files keep splines
   in MOTB, after MOTL (older builds play them as lines). Erase tapped takes the
   point under the cursor out, as with draw mode off, the cursor staying
   where it is. Shift + wheel moves it a step of Q (past the lane's other

@@ -691,8 +691,7 @@ void Shell::pot(unsigned n, int position, bool syncing) {
         release(pot);
         return;
     }
-    if (ui_.erase && motion_shape_card(b.kind)) { // Erase + Shift + pot on Motion: that part of the spline's shape back to 0
-        context_.apply(b, 0);
+    if (ui_.erase && motion_shape_card(b.kind)) { // Erase held with Shift (Copy) on a spline's shape cards: the turn does nothing, never a lane gone
         release(pot);
         return;
     }

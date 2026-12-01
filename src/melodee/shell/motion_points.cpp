@@ -173,7 +173,7 @@ void motion_make_spline(MotionPoint& m, const Track& track, int lane, const Proj
     m.ramp = m.spline = true;
     const auto card = motion_param(track, lane, &project); // the setting it moves: the curve never past its ends
     if (card.info && card.info->min < card.info->max) { m.low = card.info->min; m.high = card.info->max; }
-    else m.low = m.high = 0;
+    else { m.low = 0; m.high = 127; } // a lane with no card of its own (an emptied effect slot, a CC): 0..127, as Motion draws it
 }
 
 void motion_unshape(MotionPoint& m) {

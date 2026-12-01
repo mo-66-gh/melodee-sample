@@ -418,6 +418,15 @@ unsigned motion_script() {
         c.undo();
         expect(point(4 * q) && point(4 * q)->ramp && !point(4 * q)->curved() && point(4 * q)->continuity == 0,
                "one undo takes the turns and the spline back: a line again");
+        c.close_gesture();
+        with_shift([&] { control(SurfaceControl::K3, 20, 0); control(SurfaceControl::K3, 90, 0); });
+        expect(point(4 * q) && point(4 * q)->curved() && point(4 * q)->bias > 0, "Shift + K3 on a line leans it: a spline");
+        c.close_gesture();
+        const auto shaped = p.motion;
+        button(B::Erase, true); // Erase held with Shift is Copy's: a shape card turned then does nothing
+        with_shift([&] { control(SurfaceControl::K3, 40, 0); control(SurfaceControl::K1, 40, 0); });
+        button(B::Erase, false);
+        expect(p.motion == shaped, "Erase + Shift + K1-K3 leaves the spline and its lane as they were");
         p.motion.clear();
     }
     { // a point on the pattern's end goes on: Push on it makes it a spline or a line, never hold (held there, it would hide)
